@@ -1,0 +1,88 @@
+-- Criando a base de dados propriamente dita
+CREATE DATABASE uninter_sghss;
+
+-- Selecionando a base de dados criada
+USE uninter_sghss;
+
+-- CRIAÇÃO DAS TABELAS
+-- ATENÇÃO! A ordem de criação é importante
+-- O rótulo [INDEPENDENTE] sinaliza tabelas que podem ser criadas sem o requisito da pré-existência de outras
+
+-- Criando a tabela pacientes [INDEPENDENTE]
+CREATE TABLE pacientes (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	nome VARCHAR(150) NOT NULL,
+	cpf CHAR(11) NOT NULL UNIQUE,
+	data_nascimento DATE NOT NULL,
+	telefone VARCHAR(20) DEFAULT NULL,
+	email VARCHAR(120) DEFAULT NULL
+);
+
+-- Criando a tabela de médicos [INDEPENDENTE]
+CREATE TABLE profissionais_saude (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	nome VARCHAR(150) NOT NULL,
+	especialidade VARCHAR(100) NOT NULL,
+	crm VARCHAR(20) NOT NULL UNIQUE
+);
+
+-- Criando a tabela consultas [AS TABELAS 'pacientes' E 'profissionais_saude' JÁ DEVEM ESTAR CRIADAS]
+CREATE TABLE consultas (
+   id INT AUTO_INCREMENT PRIMARY KEY,
+   id_paciente INT NOT NULL,
+   id_profissional_saude INT NOT NULL,
+   data_hora DATETIME NOT NULL,
+   tipo ENUM('presencial', 'telemedicina') NOT NULL DEFAULT 'presencial',
+   status ENUM('agendada', 'cancelada', 'realizada') NOT NULL DEFAULT 'agendada',
+    
+   -- Definição das chaves estrangeiras
+   FOREIGN KEY (id_paciente) REFERENCES pacientes(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE,
+        
+   FOREIGN KEY (id_profissional_saude) REFERENCES profissionais_saude(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE
+);
+
+-- Criando a tabela prontuarios [AS TABELAS 'pacientes' E 'profissionais_saude' JÁ DEVEM ESTAR CRIADAS]
+CREATE TABLE prontuarios (
+   id INT AUTO_INCREMENT PRIMARY KEY,
+   id_paciente INT NOT NULL,
+   id_profissional_saude INT NOT NULL,
+   data_registro DATETIME NOT NULL,
+   descricao TEXT NOT NULL,
+   
+   FOREIGN KEY (id_paciente) REFERENCES pacientes(id)
+   	ON UPDATE CASCADE
+      ON DELETE CASCADE,
+   FOREIGN KEY (id_profissional_saude) REFERENCES profissionais_saude(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE
+);
+
+-- Criando a tabela receitas_digitais [AS TABELAS 'prontuarios' E 'profissionais_saude' JÁ DEVEM ESTAR CRIADAS]
+CREATE TABLE receitas_digitais (
+   id INT AUTO_INCREMENT PRIMARY KEY,
+   id_prontuario INT NOT NULL,
+   id_profissional_saude INT NOT NULL,
+   data_emissao DATETIME NOT NULL DEFAULT NOW(),
+   conteudo TEXT NOT NULL,
+   assinatura_digital VARCHAR(255),
+   
+   FOREIGN KEY (id_prontuario) REFERENCES prontuarios(id)
+   	ON UPDATE CASCADE
+      ON DELETE CASCADE,
+   FOREIGN KEY (id_profissional_saude) REFERENCES profissionais_saude(id)
+      ON UPDATE CASCADE
+      ON DELETE CASCADE
+);
+
+-- Criação da tabela de usuários para simular um sistema de login
+CREATE TABLE usuarios (
+	id INT AUTO_INCREMENT PRIMARY KEY,
+	usuario VARCHAR(50) NOT NULL UNIQUE,
+	email VARCHAR(120) NOT NULL UNIQUE,
+	senha VARCHAR(250) NOT NULL,
+	perfil ENUM('paciente', 'profissional_saude', 'administrador') NOT NULL
+);
